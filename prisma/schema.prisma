@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPERADMIN
+  ADMIN
+  TEACHER
+  STUDENT
+  PARENT
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+model User {
+  id             String    @id @default(cuid())
+  name           String
+  email          String    @unique
+  passwordHash   String
+  role           Role      @default(STUDENT)
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  studentProfile StudentProfile?
+  teacherProfile TeacherProfile?
+  parentProfile  ParentProfile?
+  
+  // A superadmin or generic user might not have a specific profile attached.
+  // Admins might be attached to a specific school.
+  schoolId       String?
+  school         School?   @relation(fields: [schoolId], references: [id])
+}
+
+model School {
+  id        String   @id @default(cuid())
+  name      String
+  address   String?
+  phone     String?
+  email     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  users     User[]
+  classes   Class[]
+}
+
+model StudentProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  admissionNumber String   @unique
+  dateOfBirth     DateTime?
+  gender          Gender?
+  medicalInfo     String?
+  
+  // Relations
+  classId         String?
+  class           Class?   @relation(fields: [classId], references: [id])
+  streamId        String?
+  stream          Stream?  @relation(fields: [streamId], references: [id])
+  parentId        String?
+  parent          ParentProfile? @relation(fields: [parentId], references: [id])
+}
+
+model TeacherProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employeeId  String   @unique
+  designation String?
+}
+
+model ParentProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone       String
+  address     String?
+  
+  children    StudentProfile[]
+}
+
+model Class {
+  id          String   @id @default(cuid())
+  name        String   // e.g., "Standard 1", "Form 4"
+  level       Int      // Numeric representation for sorting
+  schoolId    String
+  school      School   @relation(fields: [schoolId], references: [id])
+  
+  streams     Stream[]
+  students    StudentProfile[]
+}
+
+model Stream {
+  id          String   @id @default(cuid())
+  name        String   // e.g., "A", "B", "Science"
+  classId     String
+  class       Class    @relation(fields: [classId], references: [id])
+  
+  students    StudentProfile[]
+}
